@@ -12,6 +12,10 @@ fun MedicineEntity.toDomain(): Medicine =
         expiryDateMillis = expiryDate,
         quantity = quantity,
         unit = unit,
+        patientName = patientName,
+        dosageDetails = dosageDetails,
+        prescriptionUri = prescriptionUri,
+        reminderTimes = reminderTimes,
         isActive = isActive,
         createdAtMillis = createdAt,
     )
@@ -25,6 +29,10 @@ fun Medicine.toEntity(): MedicineEntity =
         expiryDate = expiryDateMillis,
         quantity = quantity,
         unit = unit,
+        patientName = patientName,
+        dosageDetails = dosageDetails,
+        prescriptionUri = prescriptionUri,
+        reminderTimes = reminderTimes,
         isActive = isActive,
         createdAt = createdAtMillis,
     )

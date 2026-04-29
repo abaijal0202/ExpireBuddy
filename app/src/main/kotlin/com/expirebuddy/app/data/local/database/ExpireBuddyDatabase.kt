@@ -7,9 +7,10 @@ import com.expirebuddy.app.data.local.entity.MedicineEntity
 
 @Database(
     entities = [MedicineEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
+@androidx.room.TypeConverters(Converters::class)
 abstract class ExpireBuddyDatabase : RoomDatabase() {
     abstract fun medicineDao(): MedicineDao
 }

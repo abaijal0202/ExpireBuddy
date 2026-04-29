@@ -44,6 +44,10 @@ class AddMedicineViewModel @Inject constructor(
         expiryYmd: String,
         quantityText: String,
         unit: String,
+        patientName: String,
+        dosageDetails: String,
+        prescriptionUri: String?,
+        reminderTimes: List<String>,
     ) {
         viewModelScope.launch {
             _uiState.update { it.copy(saving = true, errorMessage = null) }
@@ -74,6 +78,10 @@ class AddMedicineViewModel @Inject constructor(
                         expiryDateMillis = millis,
                         quantity = qty,
                         unit = unit.trim().ifEmpty { "tablets" },
+                        patientName = patientName.trim().takeIf { it.isNotEmpty() },
+                        dosageDetails = dosageDetails.trim().takeIf { it.isNotEmpty() },
+                        prescriptionUri = prescriptionUri,
+                        reminderTimes = reminderTimes,
                     ),
                 )
             }.onSuccess {

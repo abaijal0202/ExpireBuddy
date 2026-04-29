@@ -8,6 +8,10 @@ data class Medicine(
     val expiryDateMillis: Long,
     val quantity: Int = 1,
     val unit: String = "tablets",
+    val patientName: String? = null,
+    val dosageDetails: String? = null,
+    val prescriptionUri: String? = null,
+    val reminderTimes: List<String> = emptyList(),
     val isActive: Boolean = true,
     val createdAtMillis: Long = System.currentTimeMillis(),
 )
