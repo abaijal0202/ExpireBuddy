@@ -22,4 +22,6 @@ class MedicineRepositoryImpl @Inject constructor(
     override suspend fun delete(id: Long) {
         medicineDao.deleteById(id)
     }
+
+    override suspend fun getById(id: Long): Medicine? = medicineDao.getById(id)?.toDomain()
 }

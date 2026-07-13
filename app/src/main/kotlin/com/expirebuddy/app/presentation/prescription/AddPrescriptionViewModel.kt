@@ -1,7 +1,15 @@
 package com.expirebuddy.app.presentation.prescription
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.expirebuddy.app.domain.model.Prescription
+import com.expirebuddy.app.domain.usecase.AddPrescriptionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class ParsedPrescription(
@@ -12,8 +20,56 @@ data class ParsedPrescription(
     val days: String? = null
 )
 
+data class AddPrescriptionUiState(
+    val saving: Boolean = false,
+    val errorMessage: String? = null,
+    val saved: Boolean = false,
+)
+
 @HiltViewModel
-class AddPrescriptionViewModel @Inject constructor() : ViewModel() {
+class AddPrescriptionViewModel @Inject constructor(
+    private val addPrescriptionUseCase: AddPrescriptionUseCase,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(AddPrescriptionUiState())
+    val uiState: StateFlow<AddPrescriptionUiState> = _uiState.asStateFlow()
+
+    fun save(
+        patientName: String,
+        problem: String,
+        medicine: String,
+        dosage: String,
+        days: String,
+    ) {
+        val trimmedPatientName = patientName.trim()
+        val trimmedMedicine = medicine.trim()
+        if (trimmedPatientName.isEmpty() && trimmedMedicine.isEmpty()) {
+            _uiState.update {
+                it.copy(errorMessage = "Enter at least a patient name or medicine")
+            }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(saving = true, errorMessage = null) }
+            runCatching {
+                addPrescriptionUseCase(
+                    Prescription(
+                        patientName = trimmedPatientName.takeIf { it.isNotEmpty() },
+                        problem = problem.trim().takeIf { it.isNotEmpty() },
+                        medicine = trimmedMedicine.takeIf { it.isNotEmpty() },
+                        dosage = dosage.trim().takeIf { it.isNotEmpty() },
+                        days = days.trim().takeIf { it.isNotEmpty() },
+                    ),
+                )
+            }.onSuccess {
+                _uiState.update { it.copy(saving = false, saved = true) }
+            }.onFailure { e ->
+                _uiState.update {
+                    it.copy(saving = false, errorMessage = e.message ?: "Could not save")
+                }
+            }
+        }
+    }
 
     fun parseOcrText(rawText: String): ParsedPrescription {
         val lines = rawText.split("\n").map { it.trim() }.filter { it.isNotBlank() }
