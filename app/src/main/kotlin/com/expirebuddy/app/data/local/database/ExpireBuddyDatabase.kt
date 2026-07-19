@@ -9,7 +9,7 @@ import com.expirebuddy.app.data.local.entity.PrescriptionEntity
 
 @Database(
     entities = [MedicineEntity::class, PrescriptionEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 @androidx.room.TypeConverters(Converters::class)

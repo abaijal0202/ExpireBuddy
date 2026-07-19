@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
+import com.expirebuddy.app.presentation.scan.GuidedScanResult
 import java.util.Calendar
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -48,8 +49,8 @@ import java.util.Calendar
 fun AddMedicineScreen(
     onDone: () -> Unit,
     onOpenScan: () -> Unit,
-    ocrTextFromScan: String?,
-    onConsumeOcrText: () -> Unit,
+    scanResult: GuidedScanResult?,
+    onConsumeScanResult: () -> Unit,
     viewModel: AddMedicineViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -57,6 +58,7 @@ fun AddMedicineScreen(
     var brand by rememberSaveable { mutableStateOf("") }
     var batch by rememberSaveable { mutableStateOf("") }
     var expiry by rememberSaveable { mutableStateOf("") }
+    var mfg by rememberSaveable { mutableStateOf("") }
     var quantity by rememberSaveable { mutableStateOf("1") }
     var unit by rememberSaveable { mutableStateOf("tablets") }
     var patientName by rememberSaveable { mutableStateOf("") }
@@ -84,22 +86,24 @@ fun AddMedicineScreen(
         if (state.saved) onDone()
     }
 
-    LaunchedEffect(ocrTextFromScan) {
-        val text = ocrTextFromScan ?: return@LaunchedEffect
-        val parsed = viewModel.parseOcrText(text)
-        if (name.isBlank() && !parsed.name.isNullOrBlank()) {
-            name = parsed.name
+    LaunchedEffect(scanResult) {
+        val result = scanResult ?: return@LaunchedEffect
+        if (name.isBlank() && !result.name.isNullOrBlank()) {
+            name = result.name
         }
-        if (brand.isBlank() && !parsed.brand.isNullOrBlank()) {
-            brand = parsed.brand
+        if (mfg.isBlank() && !result.mfgYmd.isNullOrBlank()) {
+            mfg = result.mfgYmd
         }
-        if (batch.isBlank() && !parsed.batch.isNullOrBlank()) {
-            batch = parsed.batch
+        if (expiry.isBlank() && !result.expiryYmd.isNullOrBlank()) {
+            expiry = result.expiryYmd
         }
-        if (expiry.isBlank() && !parsed.expiryYmd.isNullOrBlank()) {
-            expiry = parsed.expiryYmd
+        if (!result.quantity.isNullOrBlank() && (quantity.isBlank() || quantity == "1")) {
+            quantity = result.quantity
         }
-        onConsumeOcrText()
+        if (!result.unit.isNullOrBlank() && unit == "tablets") {
+            unit = result.unit
+        }
+        onConsumeScanResult()
     }
 
     Scaffold(
@@ -167,6 +171,15 @@ fun AddMedicineScreen(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 placeholder = { Text("2026-12-31") },
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+                value = mfg,
+                onValueChange = { mfg = it },
+                label = { Text("Mfg date (yyyy-MM-dd, optional)") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                placeholder = { Text("2025-01-01") },
             )
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
@@ -262,8 +275,17 @@ fun AddMedicineScreen(
             Button(
                 onClick = {
                     viewModel.save(
-                        name, brand, batch, expiry, quantity, unit,
-                        patientName, dosageDetails, prescriptionUriString, reminderTimes
+                        name = name,
+                        brand = brand,
+                        batch = batch,
+                        expiryYmd = expiry,
+                        mfgYmd = mfg,
+                        quantityText = quantity,
+                        unit = unit,
+                        patientName = patientName,
+                        dosageDetails = dosageDetails,
+                        prescriptionUri = prescriptionUriString,
+                        reminderTimes = reminderTimes,
                     )
                 },
                 enabled = !state.saving,
