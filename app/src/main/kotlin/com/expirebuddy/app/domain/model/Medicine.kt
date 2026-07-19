@@ -6,6 +6,7 @@ data class Medicine(
     val brand: String = "",
     val batchNumber: String = "",
     val expiryDateMillis: Long,
+    val mfgDateMillis: Long? = null,
     val quantity: Int = 1,
     val unit: String = "tablets",
     val patientName: String? = null,

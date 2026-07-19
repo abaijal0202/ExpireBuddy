@@ -19,6 +19,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -34,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -54,6 +56,11 @@ fun AddPrescriptionScreen(
     var days by rememberSaveable { mutableStateOf("") }
 
     val context = LocalContext.current
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(uiState.saved) {
+        if (uiState.saved) onDone()
+    }
 
     fun processText(text: String) {
         val parsed = viewModel.parseOcrText(text)
@@ -163,12 +170,28 @@ fun AddPrescriptionScreen(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
             )
+            if (uiState.errorMessage != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = uiState.errorMessage.orEmpty(),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
             Spacer(modifier = Modifier.height(16.dp))
             Button(
-                onClick = onDone,
+                onClick = {
+                    viewModel.save(
+                        patientName = patientName,
+                        problem = problem,
+                        medicine = medicine,
+                        dosage = dosage,
+                        days = days,
+                    )
+                },
+                enabled = !uiState.saving,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Done")
+                Text(if (uiState.saving) "Saving..." else "Done")
             }
         }
     }

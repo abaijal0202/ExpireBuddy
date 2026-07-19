@@ -10,6 +10,7 @@ data class MedicineEntity(
     val brand: String = "",
     val batchNumber: String = "",
     val expiryDate: Long,
+    val mfgDate: Long? = null,
     val quantity: Int = 1,
     val unit: String = "tablets",
     val patientName: String? = null,

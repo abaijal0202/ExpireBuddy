@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.expirebuddy.app.domain.model.Medicine
+import com.expirebuddy.app.domain.model.Prescription
 import com.expirebuddy.app.presentation.home.HomeViewModel
 import java.text.DateFormat
 import java.util.Date
@@ -38,6 +39,7 @@ fun InventoryScreen(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val medicines by viewModel.medicines.collectAsStateWithLifecycle()
+    val prescriptions by viewModel.prescriptions.collectAsStateWithLifecycle()
     val dateFormat = DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.getDefault())
 
     Scaffold(
@@ -52,7 +54,7 @@ fun InventoryScreen(
             )
         }
     ) { innerPadding ->
-        if (medicines.isEmpty()) {
+        if (medicines.isEmpty() && prescriptions.isEmpty()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -73,12 +75,29 @@ fun InventoryScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(medicines, key = { it.id }) { medicine ->
-                    MedicineRow(
-                        medicine = medicine,
-                        expiryLabel = dateFormat.format(Date(medicine.expiryDateMillis)),
-                        onDelete = { viewModel.deleteMedicine(medicine.id) },
-                    )
+                if (medicines.isNotEmpty()) {
+                    item(key = "medicines_header") {
+                        Text("Medicines", style = MaterialTheme.typography.titleMedium)
+                    }
+                    items(medicines, key = { "medicine_${it.id}" }) { medicine ->
+                        MedicineRow(
+                            medicine = medicine,
+                            expiryLabel = dateFormat.format(Date(medicine.expiryDateMillis)),
+                            onDelete = { viewModel.deleteMedicine(medicine.id) },
+                        )
+                    }
+                }
+                if (prescriptions.isNotEmpty()) {
+                    item(key = "prescriptions_header") {
+                        Text("Prescriptions", style = MaterialTheme.typography.titleMedium)
+                    }
+                    items(prescriptions, key = { "prescription_${it.id}" }) { prescription ->
+                        PrescriptionRow(
+                            prescription = prescription,
+                            createdLabel = dateFormat.format(Date(prescription.createdAtMillis)),
+                            onDelete = { viewModel.deletePrescription(prescription.id) },
+                        )
+                    }
                 }
             }
         }
@@ -99,6 +118,42 @@ private fun MedicineRow(
             }
             Text(
                 text = "Expires: $expiryLabel · ${medicine.quantity} ${medicine.unit}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            IconButton(onClick = onDelete) {
+                Icon(Icons.Default.Delete, contentDescription = "Remove")
+            }
+        }
+    }
+}
+
+@Composable
+private fun PrescriptionRow(
+    prescription: Prescription,
+    createdLabel: String,
+    onDelete: () -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                prescription.patientName ?: prescription.medicine ?: "Prescription",
+                style = MaterialTheme.typography.titleMedium,
+            )
+            if (!prescription.problem.isNullOrBlank()) {
+                Text("Problem: ${prescription.problem}", style = MaterialTheme.typography.bodyMedium)
+            }
+            if (!prescription.medicine.isNullOrBlank()) {
+                Text("Medicine: ${prescription.medicine}", style = MaterialTheme.typography.bodyMedium)
+            }
+            if (!prescription.dosage.isNullOrBlank() || !prescription.days.isNullOrBlank()) {
+                Text(
+                    "Dosage: ${prescription.dosage.orEmpty()} · Days: ${prescription.days.orEmpty()}",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            Text(
+                text = "Added: $createdLabel",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
